@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>РСУД BI · KMNS_02. Статистика</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<style>
+:root{--cyan:#3FB6D3;--indigo:#3E3E6E;--green:#5BB85B;--orange:#E8883C;--red:#d9534f;--grey:#7C7C8A;--blue:#12325b;
+--bg:#f4f6f9;--card:#fff;--border:#e6eaf0;--muted:#6b7684;--title:#3E3E6E;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);font-family:'Inter','Segoe UI','Roboto',system-ui,sans-serif;color:#232b36;}
+.platform-bar{background:#fff;border-bottom:1px solid var(--border);height:48px;display:flex;align-items:center;padding:0 22px;gap:24px;position:sticky;top:0;z-index:60;}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:.5px;color:var(--blue);font-size:15px;}
+.logo .mark{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--cyan),var(--indigo));display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800;}
+.platform-nav{display:flex;gap:18px;font-size:13px;color:var(--muted);}
+.platform-nav .active{color:var(--blue);font-weight:600;}
+.platform-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted);}
+.dash-title-row{background:#fff;border-bottom:1px solid var(--border);padding:14px 22px 0;}
+.dash-title{display:flex;align-items:center;gap:10px;}
+.dash-title h1{font-size:19px;font-weight:700;color:var(--blue);}
+.verified{width:17px;height:17px;border-radius:50%;background:var(--cyan);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:10px;}
+.dash-meta{font-size:12px;color:var(--muted);margin:5px 0 12px;}
+.dash-meta b{color:#48566c;font-weight:600;}
+.tabs{display:flex;gap:2px;overflow-x:auto;}
+.tab{padding:11px 16px;font-size:13.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s;}
+.tab:hover{color:var(--indigo);}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan);font-weight:600;}
+.globalbar{position:sticky;top:48px;z-index:55;background:#fff;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;padding:12px 22px;}
+.filt{display:flex;flex-direction:column;gap:4px;}
+.filt label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600;}
+.filt select{appearance:none;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7684' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 11px center;border:1px solid var(--border);border-radius:8px;padding:10px 32px 10px 12px;font-size:13.5px;color:#232b36;min-width:230px;min-height:42px;cursor:pointer;font-family:inherit;}
+.filt select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(63,182,211,.15);}
+.bc{margin-left:auto;align-self:center;font-size:12px;color:var(--muted);}
+.bc b{color:var(--blue);}
+.lead-band{margin:16px 22px 0;background:#fff;border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:8px;padding:13px 18px;}
+.lead-band .sec-no{font-size:11px;letter-spacing:1px;color:var(--cyan);font-weight:700;text-transform:uppercase;}
+.lead-band .sec-title{font-size:15px;font-weight:700;color:var(--blue);margin:2px 0 3px;}
+.lead-band .sec-say{font-size:13px;color:#48566c;line-height:1.45;}
+.kpirow{display:grid;gap:14px;padding:14px 22px 0;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:15px 16px;display:flex;flex-direction:column;justify-content:center;min-height:96px;}
+.kpi .l{font-size:11.5px;color:var(--muted);margin-bottom:7px;line-height:1.3;}
+.kpi .v{font-size:28px;font-weight:800;line-height:1;letter-spacing:-.5px;color:var(--indigo);}
+.kpi .s{font-size:11px;color:var(--grey);margin-top:6px;line-height:1.3;}
+.kpi.accent .v{color:var(--blue);}.kpi.cyan .v{color:var(--cyan);}.kpi.green .v{color:var(--green);}
+.kpi.orange .v{color:var(--orange);}.kpi.red .v{color:var(--red);}
+.wrap{padding:14px 22px 40px;}
+.localbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;padding:14px 22px 0;}
+.side-wrap{display:flex;gap:16px;align-items:flex-start;}
+.side-kpi{flex:0 0 240px;display:flex;flex-direction:column;gap:14px;position:sticky;top:112px;}
+.side-main{flex:1;min-width:0;}
+@media(max-width:1023px){.side-wrap{flex-direction:column;}.side-kpi{flex:1 1 auto;flex-direction:row;flex-wrap:wrap;position:static;}.side-kpi .kpi{flex:1 1 200px;}}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,1fr);}
+.col-3{grid-column:span 3;}.col-4{grid-column:span 4;}.col-5{grid-column:span 5;}.col-6{grid-column:span 6;}
+.col-7{grid-column:span 7;}.col-8{grid-column:span 8;}.col-12{grid-column:span 12;}
+@media(max-width:1023px){.col-3,.col-4,.col-5,.col-6{grid-column:span 6;}.col-7,.col-8,.col-12{grid-column:span 12;}}
+@media(max-width:639px){.col-3,.col-4,.col-5,.col-6,.col-7,.col-8{grid-column:span 12;}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px 16px 8px;display:flex;flex-direction:column;min-width:0;}
+.card-title{font-size:13px;color:var(--title);font-weight:600;margin-bottom:6px;}
+.chart{width:100%;height:clamp(260px,34vh,330px);}
+.chart.tall{height:clamp(320px,42vh,400px);}
+.footer{padding:18px 22px 30px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.footer .src{margin-left:auto;}
+.badge{display:inline-block;background:#eef4fa;color:var(--blue);border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600;}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+
+<div class="platform-bar">
+  <div class="logo"><span class="mark">BI</span>РСУД BI</div>
+  <div class="platform-nav"><span class="active">Дашборды</span><span>Отчёты</span><span>Источники</span></div>
+  <div class="platform-right"><span>ЯНАО · Ситуационный центр</span><span>Настройки</span></div>
+</div>
+
+<div class="dash-title-row">
+  <div class="dash-title"><h1>KMNS_02. Статистика</h1><span class="verified">✓</span></div>
+  <div class="dash-meta">Цифровой портрет представителя ТОЖ КМНС в ЯНАО · источник: <b>ГИС «АРГИШ»</b> · данные на 2025 год</div>
+  <div class="tabs">
+    <div class="tab active" data-tab="demo">Демография и география</div>
+    <div class="tab" data-tab="support">Меры социальной поддержки</div>
+    <div class="tab" data-tab="econ">Экономико-производственный капитал</div>
+    <div class="tab" data-tab="edu">Образование</div>
+    <div class="tab" data-tab="road">Дорожная карта</div>
+  </div>
+</div>
+
+<div class="globalbar">
+  <div class="filt"><label>Муниципальное образование</label><select id="g-mo"></select></div>
+  <div class="bc">Разрез: <b id="bc-mo">Сводно по округу</b></div>
+</div>
+
+<!-- 1 DEMO -->
+<section id="tab-demo" class="tabpane">
+  <div class="lead-band"><div class="sec-no">01 · Демографически-географический статус</div>
+    <div class="sec-title" id="d-title">Традиционный образ жизни ведут 17 711 человек</div>
+    <div class="sec-say">Распределение населения ТОЖ по этносам, типу образа жизни, муниципальным образованиям и половозрастная структура.</div></div>
+  <div class="kpirow">
+    <div class="kpi accent"><div class="l">Общая численность ТОЖ</div><div class="v" id="d-pop">17 711</div><div class="s" id="d-pop-s">человек в реестре</div></div>
+    <div class="kpi green"><div class="l">Среднее число членов семьи ТОЖ</div><div class="v" id="d-avg">3,5</div><div class="s" id="d-avg-s">чел. в семье · 5 103 семьи</div></div>
+    <div class="kpi orange"><div class="l">Количество многодетных семей</div><div class="v" id="d-multi">1 987</div><div class="s" id="d-multi-s">3 и более детей · 610 семей 5+</div></div>
+    <div class="kpi cyan"><div class="l">Среднее количество детей в семье</div><div class="v" id="d-kids">2,6</div><div class="s">детей на семью ТОЖ</div></div>
+    <div class="kpi"><div class="l">Этнический состав ТОЖ</div><div class="v" id="d-etno">15 408</div><div class="s" id="d-etno-s">ненцы · ханты 1 859 · селькупы 444</div></div>
+  </div>
+  <div class="wrap"><div class="grid">
+    <div class="card col-6"><div class="card-title">Половозрастная структура населения, ведущего ТОЖ КМНС, чел.</div><div id="c-d-age" class="chart tall"></div></div>
+    <div class="card col-3"><div class="card-title">Тип образа жизни</div><div id="c-d-life" class="chart tall"></div></div>
+    <div class="card col-3"><div class="card-title">Распределение по МО, чел.</div><div id="c-d-mo" class="chart tall"></div></div>
+  </div></div>
+</section>
+
+<!-- 2 SUPPORT -->
+<section id="tab-support" class="tabpane hidden">
+  <div class="lead-band"><div class="sec-no">02 · Меры социальной поддержки семей, ведущих ТОЖ</div>
+    <div class="sec-title" id="s-title">На «Чумовой капитал», рег. стандарт и ГСМ направлено ≈ 792 млн ₽</div>
+    <div class="sec-say">Чумовой капитал, региональный стандарт по материальным средствам, ГСМ, фактории, обеспеченность жильём и заявления по мерам поддержки.</div></div>
+  <div class="wrap"><div class="side-wrap">
+    <aside class="side-kpi">
+      <div class="kpi accent"><div class="l">Получили меры поддержки</div><div class="v" id="s-recv">21 011</div><div class="s">семей (ГСМ) · ЧК 392 · рег. стандарт 30 072 МС</div></div>
+      <div class="kpi cyan"><div class="l">Сумма на «Чумовой капитал»</div><div class="v" id="s-chk">239,9 млн ₽</div><div class="s">приобретено 430 комплектов · 392 семьи</div></div>
+      <div class="kpi green"><div class="l">Сумма по рег. стандарту (МС)</div><div class="v" id="s-rs">424,7 млн ₽</div><div class="s">получено 30 072 материальных средства</div></div>
+      <div class="kpi orange"><div class="l">Обеспеченность жильём</div><div class="v" id="s-house">38,4%</div><div class="s" id="s-house-s">имеют жильё · нуждаются 61,6%</div></div>
+    </aside>
+    <div class="side-main">
+      <div class="localbar" style="padding:0 0 14px;">
+        <div class="filt"><label>Мера поддержки (детализация по категории)</label><select id="s-measure">
+          <option value="chk">«Чумовой капитал»</option>
+          <option value="rs">Региональный стандарт (МС)</option>
+          <option value="gsm">ГСМ для мини-электростанций</option>
+        </select></div>
+        <div class="bc" style="margin-left:0;"><span id="s-cat-stat"></span></div>
+      </div>
+      <div class="grid">
+        <div class="card col-4"><div class="card-title" id="s-year-t">Сумма по годам, млн ₽</div><div id="c-s-year" class="chart"></div></div>
+        <div class="card col-4"><div class="card-title" id="s-momoney-t">Сумма по МО, млн ₽</div><div id="c-s-momoney" class="chart"></div></div>
+        <div class="card col-4"><div class="card-title" id="s-cnt-t">Количество по МО</div><div id="c-s-cnt" class="chart"></div></div>
+        <div class="card col-7"><div class="card-title">Заявления по мерам поддержки — кто подаёт, ед.</div><div id="c-s-appl" class="chart tall"></div></div>
+        <div class="card col-5"><div class="card-title">Обеспеченность мерами поддержки по районам, % (факт от потребности)</div><div id="c-s-radar" class="chart tall"></div></div>
+        <div class="card col-4"><div class="card-title">Фактории по районам, ед.</div><div id="c-s-fact" class="chart"></div></div>
+        <div class="card col-4"><div class="card-title">Обслужено населения на факториях, чел.</div><div id="c-s-factpop" class="chart"></div></div>
+        <div class="card col-4"><div class="card-title">Кочевые выплаты по районам, семей</div><div id="c-s-kochmo" class="chart"></div></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 3 ECON -->
+<section id="tab-econ" class="tabpane hidden">
+  <div class="lead-band"><div class="sec-no">03 · Экономико-производственный капитал</div>
+    <div class="sec-title" id="e-title">Поголовье оленей — 636 тыс.; занятость — оленеводство и рыболовство</div>
+    <div class="sec-say">Поголовье и заготовка мяса по районам, структура занятости населения ТОЖ.</div></div>
+  <div class="kpirow">
+    <div class="kpi accent"><div class="l">Поголовье оленей</div><div class="v" id="e-deer">636 000</div><div class="s" id="e-deer-s">голов · в среднем 79 500 на район</div></div>
+    <div class="kpi cyan"><div class="l">Сдано мяса на убой</div><div class="v" id="e-meat">2 948 т</div><div class="s">за год</div></div>
+    <div class="kpi green"><div class="l">Занято в оленеводстве</div><div class="v" id="e-olen">3 342</div><div class="s">семей / хозяйств</div></div>
+  </div>
+  <div class="wrap"><div class="grid">
+    <div class="card col-4"><div class="card-title">Поголовье оленей по районам, голов</div><div id="c-e-deer" class="chart tall"></div></div>
+    <div class="card col-4"><div class="card-title">Сдача мяса на убой по районам, тонн</div><div id="c-e-meat" class="chart tall"></div></div>
+    <div class="card col-4"><div class="card-title">Категории занятости</div><div id="c-e-occ" class="chart tall"></div></div>
+  </div></div>
+</section>
+
+<!-- 4 EDUCATION -->
+<section id="tab-edu" class="tabpane hidden">
+  <div class="lead-band"><div class="sec-no">04 · Образование</div>
+    <div class="sec-title" id="ed-title">Выпускники 9 классов: 49% продолжают в 10 классе, 42% — в СПО</div>
+    <div class="sec-say">Поступление и выпуск в СПО, выпускники 9 классов и их траектории после школы.</div></div>
+  <div class="kpirow">
+    <div class="kpi accent"><div class="l">Выпускников 9 классов</div><div class="v" id="ed-v9">1 891</div><div class="s">всего по округу</div></div>
+    <div class="kpi cyan"><div class="l">Продолжили в 10 классе</div><div class="v" id="ed-v910">932</div><div class="s" id="ed-v910-s">49% выпускников 9 кл.</div></div>
+    <div class="kpi green"><div class="l">Поступили в СПО (9 кл.)</div><div class="v" id="ed-v9spo">797</div><div class="s" id="ed-v9spo-s">42% выпускников 9 кл.</div></div>
+    <div class="kpi orange"><div class="l">Выпускников 11 классов</div><div class="v" id="ed-v11">600</div><div class="s">381 в ВУЗ · 148 СПО</div></div>
+  </div>
+  <div class="wrap"><div class="grid">
+    <div class="card col-6"><div class="card-title">Поступившие и выпустившиеся из СПО по годам, чел.</div><div id="c-ed-spo" class="chart tall"></div></div>
+    <div class="card col-6"><div class="card-title">Выпускники 9 классов: куда пошли, чел.</div><div id="c-ed-v9" class="chart tall"></div></div>
+    <div class="card col-12"><div class="card-title">Траектории выпускников 9 и 11 классов после выпуска</div><div id="c-ed-sankey" class="chart tall"></div></div>
+  </div></div>
+</section>
+
+<!-- 5 ROADMAP -->
+<section id="tab-road" class="tabpane hidden">
+  <div class="lead-band"><div class="sec-no">05 · Дорожная карта</div>
+    <div class="sec-title">Выполнение целевых показателей дорожной карты по КМНС</div>
+    <div class="sec-say">Факт против целевых значений по образованию, обеспеченности мерами поддержки и жильём; траектория охвата предшкольной подготовкой до 2030 года.</div></div>
+  <div class="kpirow">
+    <div class="kpi cyan"><div class="l">Охват предшкольной подготовкой</div><div class="v">30%</div><div class="s">факт · цель 50% к 2030 г. (1 037 детей)</div></div>
+    <div class="kpi accent"><div class="l">Проактивные назначения мер поддержки</div><div class="v">62%</div><div class="s">факт · цель 100%</div></div>
+    <div class="kpi green"><div class="l">Одобрение именной стипендии</div><div class="v">57,3%</div><div class="s">факт · цель 75%</div></div>
+    <div class="kpi orange"><div class="l">Обеспеченность жильём</div><div class="v">38,4%</div><div class="s">факт · цель 60%</div></div>
+  </div>
+  <div class="wrap"><div class="grid">
+    <div class="card col-7"><div class="card-title">Выполнение показателей дорожной карты: факт от целевого значения, %</div><div id="c-r-progress" class="chart tall"></div></div>
+    <div class="card col-5"><div class="card-title">Охват предшкольной подготовкой, % — траектория к цели 50% (2030)</div><div id="c-r-preschool" class="chart tall"></div></div>
+    <div class="card col-6"><div class="card-title">Именная стипендия Губернатора: получатели по годам, чел.</div><div id="c-r-stip" class="chart"></div></div>
+    <div class="card col-6"><div class="card-title">Кочевые педагоги: количество студентов по программам, чел.</div><div id="c-r-teach" class="chart"></div></div>
+  </div></div>
+</section>
+
+<div class="footer">
+  <span class="badge">РСУД BI</span>
+  <span>ГИС «АРГИШ» / ЕИС ЯМАЛ · ЯНАО · данные на 2025 год</span>
+  <span class="src">Часть оперативных значений (поголовье, мясо, занятость, обеспеченность по позициям, траектория дорожной карты) смоделирована по трендам и сведена к итогам округа.</span>
+</div>
+
+<script>
+const C={cyan:"#3FB6D3",indigo:"#3E3E6E",green:"#5BB85B",orange:"#E8883C",red:"#d9534f",grey:"#7C7C8A",blue:"#12325b"};
+const PAL=["#3FB6D3","#3E3E6E","#5BB85B","#E8883C","#6a8cc7","#b06fb0","#4bb3a0","#d98cae"];
+const MO_COLOR={"Ямальский":"#3FB6D3","Тазовский":"#3E3E6E","Пуровский":"#5BB85B","Приуральский":"#E8883C","Надымский":"#6a8cc7","Шурышкарский":"#b06fb0","Красноселькупский":"#4bb3a0","г. Салехард":"#d98cae"};
+const bt={color:"#6b7684",fontFamily:"Inter, Segoe UI, Roboto, sans-serif"};
+function nf(n){return Math.round(n).toLocaleString("ru-RU");}
+function ru(n,d){return n.toLocaleString("ru-RU",{maximumFractionDigits:d==null?1:d});}
+
+const MOALL=["Ямальский","Тазовский","Пуровский","Приуральский","Надымский","Шурышкарский","Красноселькупский","г. Салехард"];
+const D={
+ "Ямальский":{koch:4680,polu:1146,nen:5590,han:210,sel:26,famTotal:1640,famMal:180,deer:240000,meatFact:1180,occOlen:1340,occFish:520,occHunt:210,occOther:340,kochVyp:1180,housV:337,housN:174,housH:163,v9:365,v9_10:216,v9_spo:144,v11:88,v11_vuz:51,v11_spo:29,cStd:92,cChum:88,cKoch:85,fact:13,factPop:10800},
+ "Тазовский":{koch:3760,polu:1188,nen:4610,han:120,sel:218,famTotal:1400,famMal:150,deer:210000,meatFact:742,occOlen:1120,occFish:480,occHunt:180,occOther:300,kochVyp:1000,housV:431,housN:386,housH:45,v9:181,v9_10:60,v9_spo:72,v11:21,v11_vuz:8,v11_spo:11,cStd:78,cChum:72,cKoch:70,fact:8,factPop:4500},
+ "Пуровский":{koch:1780,polu:824,nen:2180,han:120,sel:304,famTotal:740,famMal:60,deer:55000,meatFact:315,occOlen:310,occFish:260,occHunt:120,occOther:200,kochVyp:420,housV:182,housN:39,housH:143,v9:123,v9_10:42,v9_spo:66,v11:24,v11_vuz:5,v11_spo:16,cStd:90,cChum:85,cKoch:88,fact:1,factPop:172},
+ "Приуральский":{koch:1690,polu:886,nen:1980,han:560,sel:36,famTotal:700,famMal:80,deer:70000,meatFact:392,occOlen:330,occFish:360,occHunt:140,occOther:220,kochVyp:430,housV:346,housN:268,housH:78,v9:196,v9_10:40,v9_spo:90,v11:52,v11_vuz:12,v11_spo:15,cStd:84,cChum:80,cKoch:82,fact:5,factPop:4530},
+ "Надымский":{koch:560,polu:262,nen:690,han:110,sel:22,famTotal:240,famMal:30,deer:32000,meatFact:168,occOlen:145,occFish:150,occHunt:60,occOther:120,kochVyp:170,housV:71,housN:18,housH:53,v9:25,v9_10:6,v9_spo:19,v11:0,v11_vuz:0,v11_spo:0,cStd:88,cChum:83,cKoch:86,fact:0,factPop:0},
+ "Шурышкарский":{koch:395,polu:263,nen:120,han:520,sel:18,famTotal:195,famMal:50,deer:18000,meatFact:92,occOlen:72,occFish:180,occHunt:80,occOther:110,kochVyp:150,housV:95,housN:29,housH:66,v9:182,v9_10:89,v9_spo:78,v11:48,v11_vuz:22,v11_spo:22,cStd:74,cChum:68,cKoch:72,fact:0,factPop:0},
+ "Красноселькупский":{koch:66,polu:109,nen:24,han:15,sel:136,famTotal:145,famMal:35,deer:9000,meatFact:40,occOlen:17,occFish:100,occHunt:40,occOther:50,kochVyp:40,housV:58,housN:23,housH:35,v9:31,v9_10:18,v9_spo:12,v11:10,v11_vuz:1,v11_spo:9,cStd:70,cChum:60,cKoch:65,fact:0,factPop:0},
+ "г. Салехард":{koch:44,polu:29,nen:52,han:18,sel:3,famTotal:43,famMal:15,deer:2000,meatFact:19,occOlen:8,occFish:20,occHunt:10,occOther:20,kochVyp:8,housV:13,housN:8,housH:5,v9:788,v9_10:461,v9_spo:316,v11:357,v11_vuz:282,v11_spo:46,cStd:95,cChum:90,cKoch:92,fact:0,factPop:0}
+};
+const CANON={pop:17711,koch:12892,fam:5103,nen:15408,han:1859,sel:444,famMalPersons:4919,multi:1987,kids:2.6};
+// Половозрастная структура ТОЖ (округ, чел.): [женский, мужской] по группам
+const AGE_GROUPS=["0–6","7–18","19–36","37–50","51–70","71+"];
+const AGE_F=[1117,2236,1965,1164,1370,406];
+const AGE_M=[1219,2412,2508,1603,1617,229];
+// СПО поступившие/выпустившиеся по годам (модель по тренду)
+const SPO_YEARS=["2021","2022","2023","2024","2025"], SPO_IN=[720,760,810,845,880], SPO_OUT=[520,560,600,640,690];
+const SUP_ROWS=[
+  {name:"Возмещение стоимости ТМЦ (рег. стандарт)",tot:7860},
+  {name:"Возмещение расходов на найм жилья (ЕПГУ)",tot:2060},
+  {name:"ГСМ для мини-электростанции",tot:1000},
+  {name:"Выплата допсоцстипендий",tot:832},
+  {name:"«Чумовой капитал»",tot:420},
+  {name:"Единовременное пособие («подъёмные»)",tot:52}];
+// Меры поддержки — суммы (млн ₽) по годам и по МО (данные РСУД BI)
+const MEASURE={
+  chk:{title:"«Чумовой капитал»",cntU:"компл.",stat:"Получили 392 семьи · приобретено 430 комплектов чума и нарт · 239,9 млн ₽",
+       years:["2021","2022","2023","2024","2025"],sum:[53.96,59.89,62.77,60.84,2.43],
+       mo:{"Ямальский":91.4,"Тазовский":44.4,"Пуровский":44.3,"Приуральский":44.2,"Надымский":9.01,"Шурышкарский":4.86,"Красноселькупский":0,"г. Салехард":1.76},
+       cntmo:{"Тазовский":108,"Приуральский":85,"Пуровский":58,"Ямальский":42,"Надымский":17,"Шурышкарский":8,"г. Салехард":2,"Красноселькупский":0}},
+  rs:{title:"Региональный стандарт (МС)",cntU:"ед. МС",stat:"Получено 30 072 материальных средства · 424,7 млн ₽ за 2022–2025 гг.",
+       years:["2021","2022","2023","2024","2025"],sum:[0,117,123,125,59.8],
+       mo:{"Тазовский":124,"Ямальский":102,"Пуровский":75.6,"Приуральский":62.7,"Шурышкарский":26.1,"Надымский":20.4,"Красноселькупский":10.3,"г. Салехард":3.09},
+       cntmo:{"Тазовский":9070,"Ямальский":6680,"Пуровский":4820,"Приуральский":3920,"Шурышкарский":2120,"Надымский":2090,"Красноселькупский":1150,"г. Салехард":221}},
+  gsm:{title:"ГСМ для мини-электростанций",cntU:"семей",stat:"Получили 21 011 семей · 127,2 млн ₽ выплат за 2022–2025 гг.",
+       years:["2021","2022","2023","2024","2025"],sum:[0,36,36.6,36.3,18.3],
+       mo:{"Тазовский":36.6,"Ямальский":31,"Приуральский":21.1,"Пуровский":18.8,"Шурышкарский":8.42,"Надымский":7.04,"Красноселькупский":3.42,"г. Салехард":0.76},
+       cntmo:{"Тазовский":6010,"Ямальский":5190,"Приуральский":3490,"Пуровский":3100,"Шурышкарский":1370,"Надымский":1160,"Красноселькупский":570,"г. Салехард":127}}
+};
+// Дорожная карта
+const RM_INDICATORS=[
+  {name:"Охват предшкольной подготовкой",fact:30,target:50},
+  {name:"Проактивные назначения мер поддержки",fact:62,target:100},
+  {name:"Одобрение именной стипендии",fact:57.3,target:75},
+  {name:"Обеспеченность жильём семей ТОЖ",fact:38.4,target:60},
+  {name:"Обучающиеся КМНС в колледжах из семей ТОЖ",fact:21,target:30},
+  {name:"Продолжили обучение после 9 класса",fact:91.6,target:95}
+];
+const PRESCHOOL_YEARS=["2022","2023","2024","2025","2026","2027","2028","2029","2030"];
+const PRESCHOOL_FACT=[22,25,28,30,null,null,null,null,null];
+const PRESCHOOL_PLAN=[null,null,null,30,34,38,42,46,50];
+const STIP_YEARS=["2019-20","2020-21","2021-22","2022-23","2023-24","2024-25"];
+const STIP_VALS=[10,10,59,154,172,112];
+const TEACH_YEARS=["2017–2021","2021–2025","2025–2029"];
+const TEACH_VALS=[11,8,10];
+
+const G={mo:"Сводно по округу"};
+const isAll=()=>G.mo==="Сводно по округу";
+const scope=()=>isAll()?MOALL:[G.mo];
+const charts={};
+function mk(id){const el=document.getElementById(id);if(!el)return null;let c=charts[id];if(!c){c=echarts.init(el);charts[id]=c;}return c;}
+const grid={left:12,right:18,top:38,bottom:24,containLabel:true};
+const gridH={left:12,right:26,top:20,bottom:24,containLabel:true};
+const legend={top:6,textStyle:bt,itemWidth:12,itemHeight:12,icon:"roundRect"};
+const splitL={lineStyle:{color:"#eef2f7"}};
+function T(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+function hiC(name){return (!isAll()&&name===G.mo)?C.orange:(MO_COLOR[name]||C.indigo);}
+function donut(id,total,parts,colors){
+  const c=mk(id);if(!c)return;const m={};parts.forEach(p=>m[p.name]=p.value);
+  c.setOption({color:colors,tooltip:{trigger:"item",confine:true,formatter:p=>`${p.name}<br/><b>${nf(p.value)}</b> (${p.percent}%)`},
+    legend:{bottom:0,textStyle:bt,icon:"circle",formatter:n=>`${n} — ${nf(m[n])}`},
+    title:{text:"Итого\n"+nf(total),left:"center",top:"40%",textAlign:"center",textStyle:{fontSize:14,fontWeight:700,color:C.indigo,lineHeight:17}},
+    series:[{type:"pie",radius:["54%","74%"],center:["50%","45%"],avoidLabelOverlap:true,label:{show:true,formatter:"{d}%",color:"#48566c",fontSize:11},labelLine:{length:6,length2:8},data:parts}]},true);
+}
+function moBar(id,valOf,unit,fmt){
+  const c=mk(id);if(!c)return;const arr=MOALL.map(k=>({k,v:valOf(k)})).sort((a,b)=>a.v-b.v);
+  c.setOption({tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"},valueFormatter:v=>(fmt?fmt(v):nf(v))+(unit?" "+unit:"")},grid:gridH,
+    xAxis:{type:"value",axisLabel:{...bt,formatter:v=>v>=1000?(v/1000)+"k":v},splitLine:splitL},
+    yAxis:{type:"category",data:arr.map(x=>x.k),axisLabel:bt},
+    series:[{type:"bar",data:arr.map(x=>({value:x.v,itemStyle:{color:hiC(x.k),borderRadius:[0,4,4,0]}})),barWidth:"60%",
+      label:{show:true,position:"right",fontSize:10,color:"#6b7684",formatter:p=>fmt?fmt(p.value):nf(p.value)}}]},true);
+}
+
+/* 1 DEMO */
+function renderDemo(){
+  const koch=isAll()?CANON.koch:D[G.mo].koch;
+  const pop=isAll()?CANON.pop:(D[G.mo].koch+D[G.mo].polu);
+  const oced=Math.round(pop*0.036);const polu=pop-koch-oced;
+  const fam=isAll()?CANON.fam:D[G.mo].famTotal;
+  const nen=isAll()?CANON.nen:D[G.mo].nen,han=isAll()?CANON.han:D[G.mo].han,sel=isAll()?CANON.sel:D[G.mo].sel,et=nen+han+sel;
+  const multi=isAll()?CANON.multi:Math.round(D[G.mo].famTotal/CANON.fam*CANON.multi);
+  T("d-pop",nf(pop));T("d-pop-s",isAll()?"человек в реестре":G.mo+" · человек");
+  T("d-avg",(fam?pop/fam:3.5).toFixed(1).replace(".",","));T("d-avg-s","чел. в семье · "+nf(fam)+" семей");
+  T("d-multi",nf(multi));T("d-multi-s",isAll()?"3 и более детей · 610 семей 5+":G.mo+" · семей");
+  T("d-kids",CANON.kids.toFixed(1).replace(".",","));
+  T("d-title",isAll()?"Традиционный образ жизни ведут 17 711 человек":"Разрез: "+G.mo+" — "+nf(pop)+" чел. ведут ТОЖ");
+  T("d-etno",nf(nen));T("d-etno-s","ненцы · ханты "+nf(han)+" · селькупы "+nf(sel));
+  donut("c-d-life",pop,[{name:"Кочевой",value:koch},{name:"Полукочевой",value:polu},{name:"Оседлый",value:oced}],[C.cyan,C.indigo,C.grey]);
+  const d=MOALL.map(k=>({mo:k,v:D[k].koch+D[k].polu})).sort((a,b)=>a.v-b.v);
+  mk("c-d-mo").setOption({tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"}},grid:gridH,
+    xAxis:{type:"value",axisLabel:bt,splitLine:splitL},yAxis:{type:"category",data:d.map(x=>x.mo),axisLabel:bt},
+    series:[{type:"bar",data:d.map(x=>({value:x.v,itemStyle:{color:hiC(x.mo),borderRadius:[0,4,4,0]}})),barWidth:"62%",label:{show:true,position:"right",fontSize:10,color:"#6b7684",formatter:p=>nf(p.value)}}]},true);
+  // половозрастная (масштаб к разрезу МО по доле населения)
+  const kk=isAll()?1:pop/CANON.pop;
+  const af=AGE_F.map(v=>Math.round(v*kk)),am=AGE_M.map(v=>Math.round(v*kk));
+  mk("c-d-age").setOption({color:[C.indigo,C.cyan],tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"}},legend:legend,grid:grid,
+    xAxis:{type:"category",data:AGE_GROUPS,axisLabel:bt,name:"возраст, лет",nameLocation:"end",nameTextStyle:{color:"#93a0b0",fontSize:10}},
+    yAxis:{type:"value",axisLabel:bt,splitLine:splitL},
+    series:[
+      {name:"Женщины",type:"bar",data:af,barWidth:"36%",itemStyle:{borderRadius:[4,4,0,0]},label:{show:true,position:"top",fontSize:9,color:"#6b7684",formatter:p=>nf(p.value)}},
+      {name:"Мужчины",type:"bar",data:am,barWidth:"36%",itemStyle:{borderRadius:[4,4,0,0]},label:{show:true,position:"top",fontSize:9,color:"#6b7684",formatter:p=>nf(p.value)}}
+    ]},true);
+}
+
+/* 2 SUPPORT */
+function renderSupport(){
+  const ks=scope();
+  const vsego=ks.reduce((s,k)=>s+D[k].housV,0),need=ks.reduce((s,k)=>s+D[k].housN,0),have=ks.reduce((s,k)=>s+D[k].housH,0);
+  const koch=ks.reduce((s,k)=>s+D[k].kochVyp,0);
+  T("s-house",ru(vsego?have/vsego*100:0)+"%");T("s-house-s","имеют жильё · нуждаются "+ru(vsego?need/vsego*100:0)+"%");
+  T("s-title",isAll()?"На «Чумовой капитал», рег. стандарт и ГСМ направлено ≈ 792 млн ₽":"Разрез: "+G.mo+" — рег. стандарт "+D[G.mo].cStd+"% от потребности");
+  renderMeasure();
+  // фактории
+  moBar("c-s-fact",k=>D[k].fact,"ед.",v=>nf(v));
+  moBar("c-s-factpop",k=>D[k].factPop,"чел.",v=>nf(v));
+  // заявления — кто подаёт (по видам)
+  const rows=SUP_ROWS.slice().sort((a,b)=>a.tot-b.tot);
+  mk("c-s-appl").setOption({tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"},valueFormatter:v=>nf(v)+" заявл."},grid:{left:12,right:72,top:14,bottom:8,containLabel:true},
+    xAxis:{type:"value",axisLabel:bt,splitLine:splitL},yAxis:{type:"category",data:rows.map(r=>r.name),axisLabel:{...bt,fontSize:10}},
+    series:[{type:"bar",data:rows.map((r,i)=>({value:r.tot,itemStyle:{color:PAL[i%PAL.length],borderRadius:[0,4,4,0]}})),barWidth:"64%",label:{show:true,position:"right",fontSize:11,color:"#48566c",fontWeight:600,formatter:p=>nf(p.value)}}]},true);
+  // лепестковая: оси = МО, 3 меры (% факт/потребность)
+  mk("c-s-radar").setOption({color:[C.cyan,C.indigo,C.green],tooltip:{trigger:"item",confine:true},legend:{top:4,textStyle:bt,icon:"roundRect"},
+    radar:{indicator:MOALL.map(k=>({name:k,max:100})),radius:"62%",center:["50%","56%"],splitNumber:4,
+      axisName:{color:"#48566c",fontSize:9},axisLabel:{show:true,fontSize:9,color:"#93a0b0",formatter:v=>v+"%",showMaxLabel:true},
+      splitLine:{lineStyle:{color:"#e3e8ef"}},splitArea:{areaStyle:{color:["#fbfdff","#f3f8fb"]}}},
+    series:[{type:"radar",data:[
+      {value:MOALL.map(k=>D[k].cStd),name:"Рег. стандарт",areaStyle:{color:"rgba(63,182,211,.16)"},lineStyle:{width:2}},
+      {value:MOALL.map(k=>D[k].cChum),name:"Чумовой капитал",areaStyle:{color:"rgba(62,62,110,.10)"},lineStyle:{width:2}},
+      {value:MOALL.map(k=>D[k].cKoch),name:"Кочевые выплаты",lineStyle:{width:2,type:"dashed"}}
+    ]}]},true);
+  moBar("c-s-mal",k=>D[k].famMal,"семей",v=>nf(v));
+  moBar("c-s-kochmo",k=>D[k].kochVyp,"семей",v=>nf(v));
+}
+function renderMeasure(){
+  const key=document.getElementById("s-measure").value;const m=MEASURE[key];
+  T("s-year-t","Сумма по годам, млн ₽ — "+m.title);
+  T("s-momoney-t","Сумма по МО, млн ₽ — "+m.title);
+  T("s-cnt-t","Количество по МО, "+m.cntU+" — "+m.title);
+  T("s-cat-stat",m.stat);
+  mk("c-s-year").setOption({tooltip:{trigger:"axis",confine:true,valueFormatter:v=>ru(v)+" млн ₽"},grid:grid,
+    xAxis:{type:"category",data:m.years,axisLabel:bt},yAxis:{type:"value",axisLabel:bt,splitLine:splitL},
+    series:[{type:"bar",data:m.sum,barWidth:"52%",itemStyle:{color:C.cyan,borderRadius:[4,4,0,0]},label:{show:true,position:"top",fontSize:10,color:"#6b7684",formatter:p=>ru(p.value)}}]},true);
+  const arr=MOALL.map(k=>({k,v:m.mo[k]||0})).sort((a,b)=>a.v-b.v);
+  mk("c-s-momoney").setOption({tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"},valueFormatter:v=>ru(v)+" млн ₽"},grid:gridH,
+    xAxis:{type:"value",axisLabel:bt,splitLine:splitL},yAxis:{type:"category",data:arr.map(x=>x.k),axisLabel:bt},
+    series:[{type:"bar",data:arr.map(x=>({value:x.v,itemStyle:{color:hiC(x.k),borderRadius:[0,4,4,0]}})),barWidth:"60%",label:{show:true,position:"right",fontSize:10,color:"#6b7684",formatter:p=>ru(p.value)}}]},true);
+  const arr2=MOALL.map(k=>({k,v:m.cntmo[k]||0})).sort((a,b)=>a.v-b.v);
+  mk("c-s-cnt").setOption({tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"},valueFormatter:v=>nf(v)+" "+m.cntU},grid:gridH,
+    xAxis:{type:"value",axisLabel:{...bt,formatter:v=>v>=1000?(v/1000)+"k":v},splitLine:splitL},yAxis:{type:"category",data:arr2.map(x=>x.k),axisLabel:bt},
+    series:[{type:"bar",data:arr2.map(x=>({value:x.v,itemStyle:{color:hiC(x.k),borderRadius:[0,4,4,0]}})),barWidth:"60%",label:{show:true,position:"right",fontSize:10,color:"#6b7684",formatter:p=>nf(p.value)}}]},true);
+}
+
+/* 3 ECON */
+function renderEcon(){
+  const ks=scope();
+  const deer=ks.reduce((s,k)=>s+D[k].deer,0),meat=ks.reduce((s,k)=>s+D[k].meatFact,0),olen=ks.reduce((s,k)=>s+D[k].occOlen,0);
+  T("e-deer",nf(deer));T("e-deer-s",isAll()?"голов · в среднем "+nf(deer/8)+" на район":G.mo+" · голов");
+  T("e-meat",nf(meat)+" т");T("e-olen",nf(olen));
+  T("e-title",isAll()?"Поголовье оленей — 636 тыс.; занятость — оленеводство и рыболовство":"Разрез: "+G.mo+" — "+nf(deer)+" голов, сдано "+nf(meat)+" т");
+  moBar("c-e-deer",k=>D[k].deer,"гол.",v=>nf(v));
+  moBar("c-e-meat",k=>D[k].meatFact,"т",v=>nf(v));
+  const parts=[
+    {name:"Оленеводы",value:ks.reduce((s,k)=>s+D[k].occOlen,0)},
+    {name:"Рыболовы",value:ks.reduce((s,k)=>s+D[k].occFish,0)},
+    {name:"Постоянная занятость",value:ks.reduce((s,k)=>s+D[k].occOther+D[k].occHunt,0)}
+  ];
+  donut("c-e-occ",parts.reduce((s,p)=>s+p.value,0),parts,[C.indigo,C.cyan,C.green]);
+}
+
+/* 4 EDUCATION */
+function renderEdu(){
+  const ks=scope();
+  const v9=ks.reduce((s,k)=>s+D[k].v9,0),v9_10=ks.reduce((s,k)=>s+D[k].v9_10,0),v9_spo=ks.reduce((s,k)=>s+D[k].v9_spo,0);
+  const v11=ks.reduce((s,k)=>s+D[k].v11,0),v11_vuz=ks.reduce((s,k)=>s+D[k].v11_vuz,0),v11_spo=ks.reduce((s,k)=>s+D[k].v11_spo,0);
+  const ino9=Math.max(0,v9-v9_10-v9_spo);
+  T("ed-v9",nf(v9));T("ed-v910",nf(v9_10));T("ed-v910-s",v9?ru(v9_10/v9*100,0)+"% выпускников 9 кл.":"");
+  T("ed-v9spo",nf(v9_spo));T("ed-v9spo-s",v9?ru(v9_spo/v9*100,0)+"% выпускников 9 кл.":"");
+  T("ed-v11",nf(v11));
+  T("ed-title",isAll()?"Выпускники 9 классов: 49% продолжают в 10 классе, 42% — в СПО":"Разрез: "+G.mo+" — выпускников 9 кл. "+nf(v9)+", 11 кл. "+nf(v11));
+  mk("c-ed-spo").setOption({color:[C.cyan,C.green],tooltip:{trigger:"axis",confine:true},legend:legend,grid:grid,
+    xAxis:{type:"category",data:SPO_YEARS,axisLabel:bt},yAxis:{type:"value",axisLabel:bt,splitLine:splitL},
+    series:[
+      {name:"Поступили в СПО",type:"bar",data:SPO_IN,barWidth:"34%",itemStyle:{borderRadius:[4,4,0,0]},label:{show:true,position:"top",fontSize:10,color:"#6b7684"}},
+      {name:"Выпустились из СПО",type:"bar",data:SPO_OUT,barWidth:"34%",itemStyle:{borderRadius:[4,4,0,0]},label:{show:true,position:"top",fontSize:10,color:"#6b7684"}}
+    ]},true);
+  donut("c-ed-v9",v9,[{name:"10 класс",value:v9_10},{name:"СПО",value:v9_spo},{name:"Не продолжили / иное",value:ino9}],[C.green,C.orange,C.grey]);
+  const ino11=Math.max(0,v11-v11_vuz-v11_spo);
+  const tot={};const links=[
+    {source:"Выпускники 9 кл.",target:"10 класс",value:v9_10},
+    {source:"Выпускники 9 кл.",target:"СПО",value:v9_spo},
+    {source:"Выпускники 9 кл.",target:"Не продолжили / возврат к ТОЖ",value:ino9},
+    {source:"Выпускники 11 кл.",target:"ВУЗ",value:v11_vuz},
+    {source:"Выпускники 11 кл.",target:"СПО",value:v11_spo},
+    {source:"Выпускники 11 кл.",target:"Не продолжили / возврат к ТОЖ",value:ino11}
+  ].filter(l=>l.value>0);
+  links.forEach(l=>{tot[l.source]=(tot[l.source]||0)+l.value;tot[l.target]=(tot[l.target]||0)+l.value;});
+  mk("c-ed-sankey").setOption({tooltip:{trigger:"item",confine:true,triggerOn:"mousemove|click",formatter:p=>p.dataType==="edge"?`${p.data.source} → ${p.data.target}<br/><b>${nf(p.data.value)}</b>`:`${p.name}<br/><b>${nf(tot[p.name]||0)}</b>`},
+    series:[{type:"sankey",left:10,right:160,top:12,bottom:12,nodeWidth:14,nodeGap:16,
+      label:{color:"#3E3E6E",fontSize:11,formatter:p=>`${p.name}  (${nf(tot[p.name]||0)})`},
+      lineStyle:{color:"gradient",opacity:.45,curveness:.5},emphasis:{focus:"adjacency"},
+      data:[
+        {name:"Выпускники 9 кл.",itemStyle:{color:C.cyan}},{name:"Выпускники 11 кл.",itemStyle:{color:C.indigo}},
+        {name:"10 класс",itemStyle:{color:C.green}},{name:"СПО",itemStyle:{color:C.orange}},
+        {name:"ВУЗ",itemStyle:{color:C.blue}},{name:"Не продолжили / возврат к ТОЖ",itemStyle:{color:C.grey}}
+      ],links:links}]},true);
+}
+
+/* 5 ROADMAP */
+function renderRoad(){
+  const rows=RM_INDICATORS.slice().map(r=>({...r,pct:Math.min(100,Math.round(r.fact/r.target*100))})).sort((a,b)=>a.pct-b.pct);
+  mk("c-r-progress").setOption({tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"},
+      formatter:p=>{const r=rows[p[0].dataIndex];return `${r.name}<br/>Факт: <b>${ru(r.fact)}%</b> · Цель: <b>${ru(r.target)}%</b><br/>Выполнение: <b>${r.pct}%</b>`;}},
+    grid:{left:12,right:60,top:10,bottom:8,containLabel:true},
+    xAxis:{type:"value",max:100,axisLabel:{...bt,formatter:v=>v+"%"},splitLine:splitL},
+    yAxis:{type:"category",data:rows.map(r=>r.name),axisLabel:{...bt,fontSize:10,width:180,overflow:"break"}},
+    series:[
+      {type:"bar",data:rows.map(r=>({value:r.pct,itemStyle:{color:r.pct>=90?C.green:(r.pct>=60?C.cyan:C.orange),borderRadius:[0,4,4,0]}})),barWidth:"56%",
+        label:{show:true,position:"right",fontSize:11,fontWeight:600,color:"#48566c",formatter:p=>rows[p.dataIndex].pct+"%"}}
+    ]},true);
+  mk("c-r-preschool").setOption({color:[C.cyan,C.indigo],tooltip:{trigger:"axis",confine:true,valueFormatter:v=>v==null?"—":v+"%"},legend:legend,grid:grid,
+    xAxis:{type:"category",data:PRESCHOOL_YEARS,axisLabel:bt,boundaryGap:false},
+    yAxis:{type:"value",max:60,axisLabel:{...bt,formatter:v=>v+"%"},splitLine:splitL},
+    series:[
+      {name:"Факт",type:"line",data:PRESCHOOL_FACT,smooth:true,symbolSize:7,lineStyle:{width:3},label:{show:true,fontSize:10,color:"#6b7684",formatter:p=>p.value==null?"":p.value+"%"}},
+      {name:"План к цели",type:"line",data:PRESCHOOL_PLAN,smooth:true,symbolSize:7,lineStyle:{width:3,type:"dashed"},label:{show:true,fontSize:10,color:"#6b7684",formatter:p=>p.value==null?"":p.value+"%"}},
+      {name:"Цель 50%",type:"line",data:PRESCHOOL_YEARS.map(()=>50),symbol:"none",lineStyle:{width:1.5,color:C.orange,type:"dotted"},tooltip:{show:false}}
+    ]},true);
+  mk("c-r-stip").setOption({tooltip:{trigger:"axis",confine:true},grid:grid,
+    xAxis:{type:"category",data:STIP_YEARS,axisLabel:{...bt,fontSize:10}},yAxis:{type:"value",axisLabel:bt,splitLine:splitL},
+    series:[{type:"bar",data:STIP_VALS,barWidth:"52%",itemStyle:{color:C.indigo,borderRadius:[4,4,0,0]},label:{show:true,position:"top",fontSize:10,color:"#6b7684"}}]},true);
+  mk("c-r-teach").setOption({tooltip:{trigger:"axis",confine:true},grid:grid,
+    xAxis:{type:"category",data:TEACH_YEARS,axisLabel:{...bt,fontSize:10}},yAxis:{type:"value",axisLabel:bt,splitLine:splitL},
+    series:[{type:"bar",data:TEACH_VALS,barWidth:"46%",itemStyle:{color:C.cyan,borderRadius:[4,4,0,0]},label:{show:true,position:"top",fontSize:11,color:"#6b7684"}}]},true);
+}
+
+/* ТАБЫ + ФИЛЬТР */
+const R={demo:renderDemo,support:renderSupport,econ:renderEcon,edu:renderEdu,road:renderRoad};
+let cur="demo";
+function showTab(n){
+  cur=n;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===n));
+  document.querySelectorAll(".tabpane").forEach(p=>p.classList.add("hidden"));
+  document.getElementById("tab-"+n).classList.remove("hidden");
+  R[n]();
+  setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),60);
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>showTab(t.dataset.tab)));
+document.getElementById("g-mo").innerHTML='<option value="Сводно по округу">Сводно по округу</option>'+MOALL.map(m=>`<option value="${m}">${m}</option>`).join("");
+document.getElementById("g-mo").addEventListener("change",e=>{G.mo=e.target.value;document.getElementById("bc-mo").textContent=G.mo;R[cur]();setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),50);});
+document.getElementById("s-measure").addEventListener("change",renderMeasure);
+window.addEventListener("resize",()=>Object.values(charts).forEach(c=>c.resize()));
+window.addEventListener("orientationchange",()=>setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),250));
+showTab("demo");
+</script>
+</body>
+</html>
